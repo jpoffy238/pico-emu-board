@@ -18,7 +18,7 @@
  * calling the SDK's own tight_loop_contents() to avoid depending on
  * whichever pico/platform.h subset ends up vendored; the asm barrier here
  * does the same job (stops the compiler treating this as a dead loop). */
-#define SPIN_WAIT() asm volatile ("")
+#define SPIN_WAIT() __asm__ volatile ("")
 
 void clock_init(void) {
 	clocks_hw->resus.ctrl = 0;

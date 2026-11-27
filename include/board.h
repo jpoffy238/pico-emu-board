@@ -11,8 +11,14 @@
  * exactly this combination (12MHz XOSC, REFDIV 1, targeting 125MHz clk_sys)
  * - see hardware/clocks.h's own conditional defaults, which resolve to
  * these same numbers when XOSC_HZ/SYS_CLK_HZ/PLL_SYS_REFDIV match this. */
+/* hardware/clocks.h defines these too (same values); guard so whichever
+ * header is included first wins instead of warning on redefinition. */
+#ifndef MHZ
 #define MHZ 1000000u
+#endif
+#ifndef KHZ
 #define KHZ 1000u
+#endif
 
 #define XOSC_HZ (12 * MHZ)
 #define SYS_CLK_HZ (125 * MHZ)
