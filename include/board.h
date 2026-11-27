@@ -1,0 +1,48 @@
+#ifndef PICO_BOARD_H
+#define PICO_BOARD_H
+
+/* Board-level constants for the real Pico this firmware targets - the
+ * original RP2040 Pico (12MHz crystal, W25Q080 QSPI flash), not a Pico 2 or
+ * a third-party board. These stand in for what the Pico SDK's own CMake
+ * board-config system (pico_sdk_init()/boards/pico.h) would normally
+ * supply; we don't use that system, so they're spelled out here instead.
+ *
+ * SYS_CLK_HZ/PLL_SYS_* are the Pico SDK's own well-known default values for
+ * exactly this combination (12MHz XOSC, REFDIV 1, targeting 125MHz clk_sys)
+ * - see hardware/clocks.h's own conditional defaults, which resolve to
+ * these same numbers when XOSC_HZ/SYS_CLK_HZ/PLL_SYS_REFDIV match this. */
+#define MHZ 1000000u
+#define KHZ 1000u
+
+#define XOSC_HZ (12 * MHZ)
+#define SYS_CLK_HZ (125 * MHZ)
+
+#define PLL_SYS_REFDIV 1
+#define PLL_SYS_VCO_FREQ_HZ (1500 * MHZ)
+#define PLL_SYS_POSTDIV1 6
+#define PLL_SYS_POSTDIV2 2
+
+/* Wiring, confirmed working against the real board via the MicroPython
+ * reference driver (pico-emu-common/pico_lcd_test.py): physical header pins
+ * 4/5 are GP2/GP3, which is I2C1, not I2C0. */
+#define LCD_I2C_SDA_GPIO 2
+#define LCD_I2C_SCL_GPIO 3
+#define LCD_I2C_ADDR 0x27
+
+/* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
+ * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
+ * i2c_init's baud-rate math) or the delay_us/delay_ms busy-wait below. */
+void clock_init(void);
+
+/* Plain calibrated busy-wait, not backed by the TIMER peripheral - we only
+ * ever need "wait at least this long" (real HD44780 datasheet minimums),
+ * never a precise duration, and pulling in hardware_timer (its own
+ * reset-deassert + 64-bit counter read) buys nothing we need yet. Each loop
+ * iteration costs more than one clk_sys cycle on a Cortex-M0+ even at -O0,
+ * so sizing the loop at exactly one iteration per clk_sys cycle always
+ * overshoots the requested delay, never undershoots it - the only
+ * direction of error that matters for real hardware timing minimums. */
+void delay_us(unsigned int us);
+void delay_ms(unsigned int ms);
+
+#endif
