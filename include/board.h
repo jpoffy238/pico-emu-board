@@ -35,6 +35,11 @@
 #define LCD_I2C_SCL_GPIO 3
 #define LCD_I2C_ADDR 0x27
 
+/* Original Pico's onboard LED - wired directly to this GPIO, nothing else
+ * (no I2C/PCF8574 involved), so it's a clean way to sanity-check timing
+ * independent of the LCD path. */
+#define LED_GPIO 25
+
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
  * i2c_init's baud-rate math) or the delay_us/delay_ms busy-wait below. */
