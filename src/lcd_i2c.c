@@ -89,14 +89,15 @@ void lcd_i2c_write_char(void *ctx, uint8_t line, uint8_t col, char c) {
 	LcdI2c *lcd = (LcdI2c *) ctx;
 	static const uint8_t line_addr[4] = {0x80, 0xC0, 0x94, 0xD4};
 	uint8_t row = line < 4 ? line : 0;
-	/* Re-sends the DDRAM address before every character instead of relying
-	 * on the HD44780's own auto-increment (what pico_lcd_test.py's
-	 * lcd_display_string loop does) - costs one extra command per
-	 * character, but means LcdDevice's col tracking and the physical
-	 * controller's address counter can never drift out of sync with each
-	 * other, which matters here since LcdDevice is driven one register
-	 * write at a time by whatever CPU core is running, not by a single
-	 * unbroken loop. */
-	lcd_write(lcd, (uint8_t) (line_addr[row] + col), 0);
+	/* Only set the DDRAM address for the first character of a line, same as
+	 * pico_lcd_test.py's lcd_display_string - everything after that relies
+	 * on the HD44780's own auto-increment. Re-sending the address before
+	 * every character (the first version of this) is the one place this
+	 * driver diverged from that hardware-validated reference, and is the
+	 * leading suspect for any real-hardware corruption that version shows
+	 * but the Python one never did. */
+	if (col == 0) {
+		lcd_write(lcd, line_addr[row], 0);
+	}
 	lcd_write(lcd, (uint8_t) c, LCD_RS);
 }
