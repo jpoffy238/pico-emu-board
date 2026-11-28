@@ -11,6 +11,7 @@
 
 #include "hardware/clocks.h"
 #include "hardware/pll.h"
+#include "hardware/resets.h"
 #include "hardware/structs/clocks.h"
 #include "hardware/xosc.h"
 
@@ -21,6 +22,17 @@
 #define SPIN_WAIT() __asm__ volatile ("")
 
 void clock_init(void) {
+	/* IO_BANK0/PADS_BANK0 are held in reset out of boot2's hand-off (only
+	 * what's needed for flash XIP - IO_QSPI/PADS_QSPI - is already clear).
+	 * i2c_init()/pll_init() cycle their own peripheral's reset bit
+	 * themselves (see board/vendor/hardware_i2c/i2c.c,
+	 * board/vendor/hardware_pll/pll.c), but gpio.c never touches
+	 * RESETS - the real Pico SDK's runtime_init() clears this globally
+	 * before anything else runs, which this minimal startup must do too,
+	 * or every gpio_set_function()/gpio_init() write (LED, I2C1 SDA/SCL
+	 * pin muxing) is a silent no-op. */
+	unreset_block_wait(RESETS_RESET_IO_BANK0_BITS | RESETS_RESET_PADS_BANK0_BITS);
+
 	clocks_hw->resus.ctrl = 0;
 
 	xosc_init();
