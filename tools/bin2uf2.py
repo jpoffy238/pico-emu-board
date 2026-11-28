@@ -30,6 +30,15 @@ def main():
         data = f.read()
 
     num_blocks = (len(data) + PAYLOAD_SIZE - 1) // PAYLOAD_SIZE
+    # Zero-pad the whole image to a multiple of PAYLOAD_SIZE first, so every
+    # block - including the last one - carries a full 256-byte payload with
+    # payload_size == 256. The real RP2040 bootrom's flash-write handler
+    # expects exactly that (confirmed against a known-working reference
+    # .uf2, where every block - including its last, partial one - uses
+    # payload_size=256); a short final payload_size there was the actual
+    # cause of the board never leaving BOOTSEL mode, since that block was
+    # the one whose receipt triggers the reboot.
+    data += b"\x00" * (num_blocks * PAYLOAD_SIZE - len(data))
 
     with open(out_path, "wb") as out:
         for block_no in range(num_blocks):
@@ -41,7 +50,7 @@ def main():
                 UF2_MAGIC_START1,
                 UF2_FLAG_FAMILY_ID_PRESENT,
                 flash_addr + block_no * PAYLOAD_SIZE,
-                len(chunk),
+                PAYLOAD_SIZE,
                 block_no,
                 num_blocks,
                 RP2040_FAMILY_ID,
