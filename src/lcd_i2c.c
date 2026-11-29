@@ -26,9 +26,18 @@
 #define LCD_EN 0x04 /* Enable bit */
 #define LCD_RS 0x01 /* Register select bit (0 = command, 1 = data) */
 
+static unsigned write_error_count = 0;
+
+unsigned lcd_i2c_error_count(void) {
+	return write_error_count;
+}
+
 static void write_byte(LcdI2c *lcd, uint8_t value) {
 	uint8_t buf[1] = {value};
-	i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
+	int result = i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
+	if (result < 0) {
+		write_error_count++;
+	}
 	delay_us(500);
 }
 

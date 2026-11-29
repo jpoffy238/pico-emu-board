@@ -28,4 +28,10 @@ void lcd_i2c_init(LcdI2c *lcd, i2c_inst_t *i2c, uint8_t addr, uint sda_gpio, uin
  * row); col is 0-based. */
 void lcd_i2c_write_char(void *ctx, uint8_t line, uint8_t col, char c);
 
+/* Temporary diagnostic: count of i2c_write_blocking() calls (since boot)
+ * that returned a negative (error/NACK) result - nothing has ever
+ * actually checked this return value before. Remove once the real
+ * message shows up on the LCD. */
+unsigned lcd_i2c_error_count(void);
+
 #endif
