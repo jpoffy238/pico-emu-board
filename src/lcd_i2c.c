@@ -26,18 +26,9 @@
 #define LCD_EN 0x04 /* Enable bit */
 #define LCD_RS 0x01 /* Register select bit (0 = command, 1 = data) */
 
-static unsigned write_error_count = 0;
-
-unsigned lcd_i2c_error_count(void) {
-	return write_error_count;
-}
-
 static void write_byte(LcdI2c *lcd, uint8_t value) {
 	uint8_t buf[1] = {value};
-	int result = i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
-	if (result < 0) {
-		write_error_count++;
-	}
+	i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
 	delay_us(500);
 }
 
@@ -119,11 +110,7 @@ void lcd_i2c_write_char(void *ctx, uint8_t line, uint8_t col, char c) {
 	uint8_t row = line < 4 ? line : 0;
 	/* Only set the DDRAM address for the first character of a line, same as
 	 * pico_lcd_test.py's lcd_display_string - everything after that relies
-	 * on the HD44780's own auto-increment. Re-sending the address before
-	 * every character (the first version of this) is the one place this
-	 * driver diverged from that hardware-validated reference, and is the
-	 * leading suspect for any real-hardware corruption that version shows
-	 * but the Python one never did. */
+	 * on the HD44780's own auto-increment. */
 	if (col == 0) {
 		lcd_write(lcd, line_addr[row], 0);
 	}
