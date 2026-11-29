@@ -83,14 +83,27 @@ void lcd_i2c_init(LcdI2c *lcd, i2c_inst_t *i2c, uint8_t addr, uint sda_gpio, uin
 	 * all on the LCD). Padded out well past the datasheet minimums here,
 	 * not just matched to them - there's no real-time constraint on this
 	 * one-shot smoke test that argues for being stingy. */
+	/* pico_lcd_test.py calls its *full* 8-bit lcd_write(0x03) here, not a
+	 * raw single-nibble write - meaning it actually sends TWO nibbles per
+	 * step (0x00 then 0x30 for cmd=0x03), not one. That matters: the LCD
+	 * module's own power is never cut across repeated Pico-only reflashes
+	 * (only the Pico itself resets), so the HD44780 may already be
+	 * sitting in 4-bit mode from a previous session, not the fresh
+	 * power-on 8-bit state this handshake assumes. Python's two-nibble
+	 * pattern happens to decode as a harmless Return-Home-equivalent
+	 * command either way it's paired, so it's robust to both starting
+	 * states - a single raw nibble write per step isn't, and gets
+	 * misaligned (and stays misaligned for everything after) if the
+	 * controller was already in 4-bit mode. Match it exactly rather than
+	 * the "more correct per the datasheet" single-nibble version. */
 	delay_ms(50);
-	lcd_write_four_bits(lcd, 0x03);
+	lcd_write(lcd, 0x03, 0);
 	delay_us(5000);
-	lcd_write_four_bits(lcd, 0x03);
+	lcd_write(lcd, 0x03, 0);
 	delay_us(1000);
-	lcd_write_four_bits(lcd, 0x03);
+	lcd_write(lcd, 0x03, 0);
 	delay_us(1000);
-	lcd_write_four_bits(lcd, 0x02);
+	lcd_write(lcd, 0x02, 0);
 	delay_us(1000);
 	lcd_write(lcd, LCD_FUNCTIONSET | LCD_2LINE | LCD_5x8DOTS | LCD_4BITMODE, 0);
 	lcd_write(lcd, LCD_DISPLAYCONTROL | LCD_DISPLAYON, 0);
