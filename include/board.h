@@ -48,11 +48,12 @@ void clock_init(void);
 /* Plain calibrated busy-wait, not backed by the TIMER peripheral - we only
  * ever need "wait at least this long" (real HD44780 datasheet minimums),
  * never a precise duration, and pulling in hardware_timer (its own
- * reset-deassert + 64-bit counter read) buys nothing we need yet. Each loop
- * iteration costs more than one clk_sys cycle on a Cortex-M0+ even at -O0,
- * so sizing the loop at exactly one iteration per clk_sys cycle always
- * overshoots the requested delay, never undershoots it - the only
- * direction of error that matters for real hardware timing minimums. */
+ * reset-deassert + 64-bit counter read) buys nothing we need yet. Backed
+ * by pico/platform.h's own busy_wait_at_least_cycles() - a hand-
+ * calibrated asm loop, not a plain C counter loop (an earlier version of
+ * this used one of those, sized assuming ~1 clk_sys cycle per iteration;
+ * measured on real hardware at ~8.4x too slow, since a compiler-generated
+ * loop's real per-iteration cost isn't something to just assume). */
 void delay_us(unsigned int us);
 void delay_ms(unsigned int ms);
 
