@@ -29,15 +29,15 @@
 static void write_byte(LcdI2c *lcd, uint8_t value) {
 	uint8_t buf[1] = {value};
 	i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
-	delay_us(100);
+	delay_us(500);
 }
 
 static void lcd_strobe(LcdI2c *lcd, uint8_t data) {
 	uint8_t backlight = lcd->backlight_on ? LCD_BACKLIGHT : LCD_NOBACKLIGHT;
 	write_byte(lcd, data | LCD_EN | backlight);
-	delay_us(500);
+	delay_us(2000);
 	write_byte(lcd, (uint8_t) (data & ~LCD_EN) | backlight);
-	delay_us(100);
+	delay_us(500);
 }
 
 static void lcd_write_four_bits(LcdI2c *lcd, uint8_t data) {
@@ -63,20 +63,26 @@ void lcd_i2c_init(LcdI2c *lcd, i2c_inst_t *i2c, uint8_t addr, uint sda_gpio, uin
 	i2c_init(i2c, 100000);
 
 	/* Real HD44780 "reset by instruction" handshake - the datasheet's own
-	 * >4.1ms / >100us minimums, spelled out explicitly rather than the
-	 * Pi-era sleep(0.0001) values that only worked by accident of Linux's
-	 * i2c-dev stack overhead (see pico_lcd_test.py's own comment on this -
-	 * same lesson applies here, just more so, since bare-metal RP2040 has
-	 * even less hidden margin than MicroPython did). */
+	 * >4.1ms / >100us minimums. These (and write_byte()/lcd_strobe()'s own
+	 * delays above) were originally copied 1:1 from pico_lcd_test.py's
+	 * literal sleep() values - which turns out to matter: MicroPython's
+	 * own per-statement interpreter overhead was quietly providing real
+	 * margin on top of those numbers that this much-faster bare-metal C
+	 * code never had (confirmed on real hardware: once delay_us()/
+	 * delay_ms() were fixed to be accurate rather than ~8x too slow by
+	 * accident, writes that "mostly worked" stopped showing anything at
+	 * all on the LCD). Padded out well past the datasheet minimums here,
+	 * not just matched to them - there's no real-time constraint on this
+	 * one-shot smoke test that argues for being stingy. */
 	delay_ms(50);
 	lcd_write_four_bits(lcd, 0x03);
-	delay_us(4500);
+	delay_us(5000);
 	lcd_write_four_bits(lcd, 0x03);
-	delay_us(200);
+	delay_us(1000);
 	lcd_write_four_bits(lcd, 0x03);
-	delay_us(200);
+	delay_us(1000);
 	lcd_write_four_bits(lcd, 0x02);
-	delay_us(200);
+	delay_us(1000);
 	lcd_write(lcd, LCD_FUNCTIONSET | LCD_2LINE | LCD_5x8DOTS | LCD_4BITMODE, 0);
 	lcd_write(lcd, LCD_DISPLAYCONTROL | LCD_DISPLAYON, 0);
 	lcd_write(lcd, LCD_CLEARDISPLAY, 0);
