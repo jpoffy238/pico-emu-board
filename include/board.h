@@ -50,6 +50,18 @@
 #define CONSOLE_UART_RX_GPIO 1
 #define CONSOLE_UART_BAUD_RATE 115200
 
+/* UART1 on GP4/GP5 (physical header pins 6/7) - a second, independent
+ * UART link to the same Raspberry Pi, this one to a disk server
+ * (disk_server.py, see pico-emu-common) rather than a plain console.
+ * Crossed to the Pi's own uart3 overlay (GPIO4 TXD3/GPIO5 RXD3,
+ * dtoverlay=uart3 in /boot/firmware/config.txt - a separate PL011, not
+ * the mini-UART, which shares GPIO14/15 with the console's own
+ * ttyAMA0 and would conflict with it) plus a shared ground. Same
+ * baud/framing as the console - no reason to differ. */
+#define DISK_UART_TX_GPIO 4
+#define DISK_UART_RX_GPIO 5
+#define DISK_UART_BAUD_RATE 115200
+
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
  * i2c_init's baud-rate math) or the delay_us/delay_ms busy-wait below. */
