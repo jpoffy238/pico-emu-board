@@ -57,4 +57,16 @@ void clock_init(void) {
 	    CLOCKS_CLK_SYS_CTRL_SRC_VALUE_CLKSRC_CLK_SYS_AUX,
 	    CLOCKS_CLK_SYS_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS,
 	    SYS_CLK_HZ);
+
+	/* clk_peri (UART/SPI's clock, via UART_CLOCK_NUM in hardware/uart.h)
+	 * has no glitchless mux of its own (src is always 0 - irrelevant,
+	 * same as the real SDK's own clocks_init()), just an aux source;
+	 * sourcing it straight from clk_sys is the standard default. Without
+	 * this, clock_get_hz(clk_peri) stays 0 and uart_init() silently
+	 * returns 0 (its own explicit check) instead of actually
+	 * initializing anything. */
+	clock_configure_undivided(clk_peri,
+	    0,
+	    CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLK_SYS,
+	    SYS_CLK_HZ);
 }

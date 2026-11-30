@@ -40,6 +40,16 @@
  * independent of the LCD path. */
 #define LED_GPIO 25
 
+/* UART0 on GP0/GP1 (physical header pins 1/2) - crossed to the Raspberry
+ * Pi's own UART0 (GPIO14 TXD/GPIO15 RXD, /dev/serial0 confirmed pointed
+ * at the real ttyAMA0 PL011, not the mini-UART, after disabling
+ * Bluetooth) plus a shared ground. 115200 8N1 - standard, easy to
+ * confirm with a plain terminal (screen/minicom), no need for anything
+ * faster for a text console/log. */
+#define CONSOLE_UART_TX_GPIO 0
+#define CONSOLE_UART_RX_GPIO 1
+#define CONSOLE_UART_BAUD_RATE 115200
+
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
  * i2c_init's baud-rate math) or the delay_us/delay_ms busy-wait below. */
