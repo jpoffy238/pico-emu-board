@@ -60,7 +60,16 @@
  * baud/framing as the console - no reason to differ. */
 #define DISK_UART_TX_GPIO 4
 #define DISK_UART_RX_GPIO 5
-#define DISK_UART_BAUD_RATE 115200
+/* 9600, not 115200 like the console - confirmed on real hardware that
+ * DO_READ_SECTOR's polling loop (DISK_GET in bios.asm) can't reliably
+ * drain the UART's 32-byte hardware RX FIFO at 115200 (no interrupt is
+ * wired up anywhere in this project - every byte is drained by plain
+ * software polling, paid for in interpreted-6502-instruction overhead
+ * per poll). 9600 gives ~12x more real time per byte and has been
+ * reliable; a real CP/M directory sector reads back correctly at this
+ * rate. disk_server.py must be run with a matching 9600 baud_rate
+ * argument. */
+#define DISK_UART_BAUD_RATE 9600
 
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
