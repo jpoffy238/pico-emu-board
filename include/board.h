@@ -60,16 +60,18 @@
  * baud/framing as the console - no reason to differ. */
 #define DISK_UART_TX_GPIO 4
 #define DISK_UART_RX_GPIO 5
-/* 9600, not 115200 like the console - confirmed on real hardware that
- * DO_READ_SECTOR's polling loop (DISK_GET in bios.asm) can't reliably
- * drain the UART's 32-byte hardware RX FIFO at 115200 (no interrupt is
- * wired up anywhere in this project - every byte is drained by plain
- * software polling, paid for in interpreted-6502-instruction overhead
- * per poll). 9600 gives ~12x more real time per byte and has been
- * reliable; a real CP/M directory sector reads back correctly at this
- * rate. disk_server.py must be run with a matching 9600 baud_rate
- * argument. */
-#define DISK_UART_BAUD_RATE 9600
+/* Was 9600: at 115200, bios.asm's own interpreted DISK_GET polling loop
+ * couldn't reliably drain the UART's 32-byte hardware RX FIFO (no real
+ * interrupt is wired up anywhere in this project - every byte was drained
+ * by software polling, paid for in interpreted-6502-instruction overhead
+ * per poll). That bottleneck is gone now that disk I/O goes through
+ * FloppyUartDevice's write8() handler - a single register write triggers
+ * the whole wire round-trip as fast native C, not many individually-
+ * interpreted polling instructions - so back to 115200, matching the
+ * console. disk_server.py must be run with a matching baud_rate argument
+ * (see disk_server.service's own ExecStart). Revert to 9600 if real
+ * hardware shows this doesn't actually hold up. */
+#define DISK_UART_BAUD_RATE 115200
 
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
