@@ -43,12 +43,15 @@
 /* UART0 on GP0/GP1 (physical header pins 1/2) - crossed to the Raspberry
  * Pi's own UART0 (GPIO14 TXD/GPIO15 RXD, /dev/serial0 confirmed pointed
  * at the real ttyAMA0 PL011, not the mini-UART, after disabling
- * Bluetooth) plus a shared ground. 115200 8N1 - standard, easy to
- * confirm with a plain terminal (screen/minicom), no need for anything
- * faster for a text console/log. */
+ * Bluetooth) plus a shared ground. Was 115200 - bumped to 230400 since a
+ * full-screen VT100 redraw (EDIT.COM's own DIRTY_FULL redraw, clearing and
+ * rewriting up to 24 lines via GOTOXY+PUTCH) sends thousands of bytes at
+ * once and was visibly slow. Whatever real terminal program is on the
+ * other end (screen/minicom/etc., connected to /dev/ttyAMA0) must be set
+ * to the same 230400 baud, or the link just won't sync at all. */
 #define CONSOLE_UART_TX_GPIO 0
 #define CONSOLE_UART_RX_GPIO 1
-#define CONSOLE_UART_BAUD_RATE 115200
+#define CONSOLE_UART_BAUD_RATE 230400
 
 /* UART1 on GP4/GP5 (physical header pins 6/7) - a second, independent
  * UART link to the same Raspberry Pi, this one to a disk server
