@@ -63,6 +63,9 @@ SECTIONS
      * __etext..__etext+(__data_end__-__data_start__) to __data_start__. */
     .data : AT (__etext) {
         __data_start__ = .;
+        /* Code to run from RAM rather than through the flash cache: an object
+         * file opts in with objcopy --prefix-alloc-sections=.time_critical */
+        *(.time_critical*)
         *(.data*)
         . = ALIGN(4);
         __data_end__ = .;
