@@ -74,7 +74,9 @@
  * console. disk_server.py must be run with a matching baud_rate argument
  * (see disk_server.service's own ExecStart). Revert to 9600 if real
  * hardware shows this doesn't actually hold up. */
+#ifndef DISK_UART_BAUD_RATE /* a port can override it from its build */
 #define DISK_UART_BAUD_RATE 115200
+#endif
 
 /* Sets up clk_ref (from XOSC) and clk_sys (from PLL_SYS) to the values
  * above. Must run before anything that calls clock_get_hz(clk_sys) (e.g.
