@@ -29,8 +29,8 @@ typedef struct {
 } LcdI2c;
 
 /* Columns per row - only used to know when auto-increment runs off the end
- * of a row (this driver is for the 20x2 module; 16x2 would need 16). */
-#define LCD_I2C_COLS 20
+ * of a row (this driver is for the 16x2 module). */
+#define LCD_I2C_COLS 16
 
 /* Configures sda_gpio/scl_gpio for I2C, brings up the I2C peripheral, and
  * runs the HD44780 4-bit-mode reset handshake. Call clock_init() first. */

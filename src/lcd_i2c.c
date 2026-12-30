@@ -119,7 +119,7 @@ void lcd_i2c_write_char(void *ctx, uint8_t line, uint8_t col, char c) {
 	 * the HD44780's own auto-increment, which is also much cheaper (an
 	 * address command costs as much as a character). */
 	if (col == 0 || lcd->cur_line != (int8_t) row || lcd->cur_col != (int8_t) col) {
-		lcd_write(lcd, line_addr[row], 0);
+		lcd_write(lcd, (uint8_t) (line_addr[row] + col), 0);
 		lcd->cur_line = (int8_t) row;
 	}
 	lcd_write(lcd, (uint8_t) c, LCD_RS);

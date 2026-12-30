@@ -50,6 +50,10 @@ SECTIONS
     .text : {
         *(.text*)
         *(.rodata*)
+        /* libgcc's helpers (64-bit division etc.) carry unwind tables. Left
+         * unplaced, ld puts them at __etext, on top of .data's load image. */
+        *(.ARM.extab*)
+        *(.ARM.exidx*)
         . = ALIGN(4);
         __etext = .;   /* end of the flash-resident image; .data's load source */
     } > FLASH
