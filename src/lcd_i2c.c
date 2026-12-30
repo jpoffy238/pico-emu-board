@@ -28,7 +28,9 @@
 
 static void write_byte(LcdI2c *lcd, uint8_t value) {
 	uint8_t buf[1] = {value};
-	i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false);
+	if (i2c_write_blocking(lcd->i2c, lcd->addr, buf, 1, false) < 0) {
+		lcd->ok = false;
+	}
 	delay_us(500);
 }
 
@@ -55,6 +57,9 @@ void lcd_i2c_init(LcdI2c *lcd, i2c_inst_t *i2c, uint8_t addr, uint sda_gpio, uin
 	lcd->i2c = i2c;
 	lcd->addr = addr;
 	lcd->backlight_on = true;
+	lcd->ok = true;
+	lcd->cur_line = -1;
+	lcd->cur_col = -1;
 
 	gpio_set_function(sda_gpio, GPIO_FUNC_I2C);
 	gpio_set_function(scl_gpio, GPIO_FUNC_I2C);
@@ -108,11 +113,17 @@ void lcd_i2c_write_char(void *ctx, uint8_t line, uint8_t col, char c) {
 	LcdI2c *lcd = (LcdI2c *) ctx;
 	static const uint8_t line_addr[4] = {0x80, 0xC0, 0x94, 0xD4};
 	uint8_t row = line < 4 ? line : 0;
-	/* Only set the DDRAM address for the first character of a line, same as
-	 * pico_lcd_test.py's lcd_display_string - everything after that relies
-	 * on the HD44780's own auto-increment. */
-	if (col == 0) {
+	/* Set the DDRAM address for the first character of a line (same as
+	 * pico_lcd_test.py's lcd_display_string) or whenever this isn't simply
+	 * the next cell after the last one written - everything else relies on
+	 * the HD44780's own auto-increment, which is also much cheaper (an
+	 * address command costs as much as a character). */
+	if (col == 0 || lcd->cur_line != (int8_t) row || lcd->cur_col != (int8_t) col) {
 		lcd_write(lcd, line_addr[row], 0);
+		lcd->cur_line = (int8_t) row;
 	}
 	lcd_write(lcd, (uint8_t) c, LCD_RS);
+	/* Past the last column the cursor lands somewhere unrelated to this
+	 * row's next cell, so force a fresh address next time. */
+	lcd->cur_col = (col + 1 < LCD_I2C_COLS) ? (int8_t) (col + 1) : (int8_t) -1;
 }
